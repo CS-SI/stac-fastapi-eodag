@@ -56,6 +56,8 @@ class BaseDataDownloadClient:
     def _try_presign_asset(self, product: EOProduct, asset_name: str | None, auth: Any) -> RedirectResponse | None:
         """Return a presigned URL redirect when available."""
         if product.downloader_auth and asset_name and asset_name not in ["downloadLink", "zarr"]:
+            if asset_name not in product.assets:
+                raise NotAvailableError(f"Asset {asset_name} is not available.")
             asset_values = product.assets[asset_name]
             # return presigned url if available
             try:
