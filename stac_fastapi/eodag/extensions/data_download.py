@@ -292,7 +292,11 @@ class BaseDataDownloadClient:
                 wait=-1,
                 timeout=-1,
             )
-            download_stream = StreamingResponse(s.content, headers=s.headers, media_type=s.media_type)
+            headers = s.headers.copy()
+            headers.pop(
+                "Accept-Ranges", None
+            )  # Remove Accept-Ranges header because range requests are currently not supported
+            download_stream = StreamingResponse(s.content, headers=headers, media_type=s.media_type)
         except NotImplementedError:
             logger.warning(
                 "Download streaming not supported for %s: downloading locally then delete",
