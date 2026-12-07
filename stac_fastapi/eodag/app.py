@@ -52,7 +52,7 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse as StarletteJSONResponse
 
 from eodag.types.stac_metadata import create_stac_metadata_model
-from eodag.utils import StreamResponseContent
+from eodag.utils import STAC_VERSION, StreamResponseContent
 from stac_fastapi.eodag.config import get_settings
 from stac_fastapi.eodag.core import EodagCoreClient
 from stac_fastapi.eodag.dag import init_dag
@@ -217,6 +217,7 @@ api = StacApi(
     settings=settings,
     extensions=extensions,
     client=client,
+    stac_version=STAC_VERSION,
     response_class=StarletteJSONResponse,
     search_get_request_model=search_get_model,
     search_post_request_model=search_post_model,
