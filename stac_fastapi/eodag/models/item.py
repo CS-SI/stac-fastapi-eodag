@@ -30,7 +30,7 @@ from stac_pydantic.shared import Asset
 
 from eodag.api.product._product import EOProduct
 from eodag.api.product.metadata_mapping import OFFLINE_STATUS, ONLINE_STATUS
-from eodag.utils import deepcopy, guess_file_type
+from eodag.utils import STAC_VERSION, deepcopy, guess_file_type
 from stac_fastapi.eodag.config import Settings, get_settings
 from stac_fastapi.eodag.errors import MisconfiguredError
 from stac_fastapi.eodag.models.links import ItemLinks
@@ -76,7 +76,7 @@ def create_stac_item(
         geometry=product.geometry.__geo_interface__,
         bbox=product.geometry.bounds,
         collection=product.collection,
-        stac_version="1.1.0",
+        stac_version=STAC_VERSION,
     )
 
     download_base_url = settings.download_base_url
@@ -185,6 +185,6 @@ def create_stac_item(
 
     feature["type"] = "Feature"
     feature.setdefault("stac_extensions", [])
-    feature.setdefault("stac_version", "1.1.0")
+    feature.setdefault("stac_version", STAC_VERSION)
 
     return Item(**cast(Item, feature))
