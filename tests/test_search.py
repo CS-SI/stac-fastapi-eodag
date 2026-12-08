@@ -24,6 +24,7 @@ from eodag import EOProduct, SearchResult
 from eodag.api.product.metadata_mapping import ONLINE_STATUS
 from eodag.utils import format_dict_items
 from eodag.utils.exceptions import ValidationError
+from stac_fastapi.extensions.core import QueryExtension
 
 from stac_fastapi.eodag.config import get_settings
 from stac_fastapi.eodag.constants import DEFAULT_LIMIT
@@ -947,6 +948,39 @@ async def test_item_self_link_keeps_federation_filter(request_valid, defaults, m
     href = unquote(self_links[0]["href"])
     assert "federation:backends" in href
     assert backend in href
+
+
+async def test_item_self_link_federation_filter_without_query_extension(
+    request_valid, defaults, monkeypatch, app_client, mock_search
+):
+    """Without the query extension, the self link must carry the backend as a CQL2 filter."""
+    from stac_fastapi.eodag.app import client as api_client
+
+    extensions = [ext for ext in api_client.extensions if not isinstance(ext, QueryExtension)]
+    monkeypatch.setattr(api_client, "extensions", extensions)
+    backend = "cop_dataspace"
+
+    response = await request_valid(
+        f"search?collections={defaults.collection}&filter=federation:backends='{backend}'",
+        check_links=False,
+        expected_search_kwargs={
+            "collection": defaults.collection,
+            "limit": DEFAULT_LIMIT,
+            "provider": backend,
+            "raise_errors": False,
+            "count": False,
+            "validate": True,
+        },
+    )
+
+    href = next(link["href"] for link in response["features"][0]["links"] if link["rel"] == "self")
+    assert "query=" not in href
+
+    mock_search.reset_mock()
+    item_response = await app_client.get(href)
+
+    assert item_response.status_code == 200
+    assert mock_search.call_args.kwargs["provider"] == backend
 
 
 @pytest.mark.parametrize("method", ["GET", "POST"], ids=["get_with_federation", "post_with_federation"])

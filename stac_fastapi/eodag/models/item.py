@@ -162,6 +162,7 @@ def create_stac_item(
         item_id=quoted_id,
         retrieve_body=retrieve_body,
         request=request,
+        extension_names=link_extensions,
     ).get_links(extensions=link_extensions, extra_links=feature.get("links"), request_json=request_json)
 
     feature["type"] = "Feature"
