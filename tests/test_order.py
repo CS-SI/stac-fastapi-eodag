@@ -112,7 +112,7 @@ async def test_order_ok(request_valid, post_data):
         assert response["id"] == product.properties["eodag:order_id"] == product_id
         # check the links
         for link in response["links"]:
-            assert link["rel"] in ["self", "collection"]
+            assert link["rel"] in ["self", "root", "collection"]
         # check that status has been correctly updated
         assert response["properties"]["order:status"] == "succeeded"
         # chech that the assets are available
@@ -204,7 +204,7 @@ async def test_order_with_poll_pending(request_valid, post_data):
         assert response["id"] == product.properties["eodag:order_id"] == product_id
         # check the links
         for link in response["links"]:
-            assert link["rel"] in ["self", "collection"]
+            assert link["rel"] in ["self", "root", "collection"]
         # check that status has been correctly updated
         assert response["properties"]["order:status"] == "ordered"
         # check that there is no asset available

@@ -28,10 +28,11 @@ from stac_pydantic.shared import MimeTypes
 from starlette.requests import Request
 
 from eodag.utils import update_nested_dict
+from stac_fastapi.eodag.config import get_settings
 
 # These can be inferred from the item/collection so they aren't included in the database
 # Instead they are dynamically generated when querying the database using the classes defined below
-INFERRED_LINK_RELS = ["self", "item", "collection"]
+INFERRED_LINK_RELS = ["self", "item", "collection", "root"]
 
 
 def filter_links(links: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -80,6 +81,15 @@ class BaseLinks:
     def link_self(self) -> dict[str, str]:
         """Return the self link."""
         return {"rel": Relations.self.value, "type": MimeTypes.json.value, "href": self.url, "title": "Current Page"}
+
+    def link_root(self) -> dict[str, str]:
+        """Return the root link."""
+        return {
+            "rel": Relations.root.value,
+            "type": MimeTypes.json.value,
+            "href": self.base_url,
+            "title": get_settings().stac_fastapi_title,
+        }
 
     def create_links(self, extensions: list[str]) -> list[dict[str, Any]]:
         """Return all inferred links."""
