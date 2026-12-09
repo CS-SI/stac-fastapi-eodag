@@ -17,6 +17,7 @@
 # limitations under the License.
 """Collections tests."""
 
+import pytest
 from eodag.api.collection import Collection, CollectionsList
 from stac_pydantic.collection import Extent, SpatialExtent, TimeInterval
 
@@ -38,7 +39,7 @@ async def test_collection(
     assert all(isinstance(v, list) for v in result["summaries"].values())
     assert len(result["summaries"]["federation:backends"]) > 0
     for link in result["links"]:
-        assert link["rel"] in ["self", "items", "license", "http://www.opengis.net/def/rel/ogc/1.0/queryables"]
+        assert link["rel"] in ["self", "root", "items", "license", "http://www.opengis.net/def/rel/ogc/1.0/queryables"]
 
 
 async def test_collection_merges_external_stac_collection(app_client, mock_list_collections, app, mocker):
@@ -368,3 +369,28 @@ async def test_collections_pagination_with_offset_and_limit(app_client, mock_lis
     assert {"root", "self", "next"} == {link["rel"] for link in links}
     next_link = list(filter(lambda link: link["rel"] == "next", links))[0]
     assert next_link["href"].endswith("?offset=1&limit=1")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "collections/{collection}",
+        "collections/{collection}/items",
+        "collections/{collection}/items/foo",
+        "search?collections={collection}",
+        "collections",
+    ],
+)
+async def test_root_link(request_valid_raw, app_client, defaults, mock_stac_discover_queryables, path):
+    """Responses must include exactly one link to the API root"""
+    response = await request_valid_raw(path.format(collection=defaults.collection))
+    result = response.json()
+
+    assert [link for link in result["links"] if link["rel"] == "root"] == [
+        {
+            "rel": "root",
+            "type": "application/json",
+            "href": str(app_client.base_url.join("/")),
+            "title": get_settings().stac_fastapi_title,
+        }
+    ]

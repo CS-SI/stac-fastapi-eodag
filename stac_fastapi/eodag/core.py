@@ -35,12 +35,9 @@ from pygeofilter.parsers.cql2_json import parse as parse_json
 from pygeofilter.parsers.cql2_text import parse as parse_cql2_text
 from stac_fastapi.api.models import create_post_request_model
 from stac_fastapi.types.errors import NotFoundError
-from stac_fastapi.types.requests import get_base_url
 from stac_fastapi.types.rfc3339 import str_to_interval
 from stac_fastapi.types.search import BaseSearchPostRequest
 from stac_fastapi.types.stac import Collection, Collections, Item, ItemCollection
-from stac_pydantic.links import Relations
-from stac_pydantic.shared import MimeTypes
 
 from eodag import EOProduct, SearchResult
 from eodag.api.collection import Collection as EodagCollection
@@ -227,7 +224,6 @@ class EodagCoreClient(CustomCoreClient):
         :raises HTTPException: If the unsupported bbox parameter is provided.
         """
         request = _extract_request_from_kwargs(kwargs)
-        base_url = get_base_url(request)
 
         next_link: dict[str, Any] | None = None
         prev_link: dict[str, Any] | None = None
@@ -299,15 +295,6 @@ class EodagCoreClient(CustomCoreClient):
 
         total = len(formatted_collections)
 
-        links = [
-            {
-                "rel": Relations.root,
-                "type": MimeTypes.json,
-                "href": base_url,
-                "title": get_settings().stac_fastapi_title,
-            },
-        ]
-
         if self.extension_is_enabled("OffsetPaginationExtension"):
             limit = kwargs.get("limit")
             if not limit:
@@ -332,11 +319,9 @@ class EodagCoreClient(CustomCoreClient):
             request=request, next=next_link, prev=prev_link, first=first_link
         ).get_links(extensions=extension_names)
 
-        links.extend(paging_links)
-
         return Collections(
             collections=formatted_collections,
-            links=links,
+            links=paging_links,
             numberMatched=total,
             numberReturned=len(formatted_collections),
         )
