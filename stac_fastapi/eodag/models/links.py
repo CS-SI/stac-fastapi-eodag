@@ -329,15 +329,45 @@ class ItemLinks(CollectionLinksBase):
 
     item_id: str = attr.ib()
     retrieve_body: dict[str, Any] | None = attr.ib()
+    extension_names: list[str] = attr.ib(factory=list)
 
     def link_self(self) -> dict[str, str]:
-        """Create the self link."""
+        """Create the self link.
+
+        A search filtered by ``federation:backends`` must keep that filter on
+        the item, or the next GET uses the preferred provider instead.
+        """
+        href = self.resolve(f"collections/{self.collection_id}/items/{self.item_id}")
+        backend = self._requested_federation_backend()
+        if backend:
+            href = merge_params(href, self._federation_backend_params(backend))
         return {
             "rel": Relations.self.value,
             "type": MimeTypes.geojson.value,
-            "href": self.resolve(f"collections/{self.collection_id}/items/{self.item_id}"),
+            "href": href,
             "title": "Original item link",
         }
+
+    def _federation_backend_params(self, backend: str) -> dict[str, list[str]]:
+        """Express the provider filter with an extension enabled on item requests."""
+        if "QueryExtension" in self.extension_names:
+            query_json = orjson.dumps({"federation:backends": {"eq": backend}}).decode()
+            return {"query": [quote(query_json)]}
+        if "FilterExtension" in self.extension_names:
+            # GET requests only accept CQL2 text, not CQL2 JSON
+            return {"filter": [quote(f"federation:backends='{backend}'")], "filter-lang": ["cql2-text"]}
+        return {}
+
+    def _requested_federation_backend(self) -> str | None:
+        """Return the provider the caller asked for, if any."""
+        state = getattr(self.request, "state", None)
+        eodag_args = getattr(state, "eodag_args", None)
+        if not isinstance(eodag_args, dict):
+            return None
+        backend = eodag_args.get("provider")
+        if isinstance(backend, str) and backend:
+            return backend
+        return None
 
     def link_collection(self) -> dict[str, str]:
         """Create the `collection` link."""
