@@ -18,7 +18,7 @@
 """link helpers."""
 
 from typing import Any
-from urllib.parse import ParseResult, parse_qs, quote, unquote, urlencode, urljoin, urlparse
+from urllib.parse import ParseResult, parse_qs, urlencode, urljoin, urlparse
 
 import attr
 import orjson
@@ -44,7 +44,7 @@ def merge_params(url: str, newparams: dict[str, list[str]]) -> str:
     u = urlparse(url)
     params = parse_qs(u.query)
     params.update(newparams)
-    param_string = unquote(urlencode(params, True))
+    param_string = urlencode(params, True, safe=",:/")
 
     href = ParseResult(
         scheme=u.scheme,
@@ -169,7 +169,7 @@ class PagingLinks(BaseLinks):
                 existing_query = orjson.loads(self.request.query_params["query"])
             combined_query = {**existing_query, **federation_filter.get("query", {})}
             query_json = orjson.dumps(combined_query).decode()
-            params["query"] = [quote(query_json)]
+            params["query"] = [query_json]
             link["href"] = merge_params(self.url, params)
 
         if method == "POST":
@@ -352,10 +352,10 @@ class ItemLinks(CollectionLinksBase):
         """Express the provider filter with an extension enabled on item requests."""
         if "QueryExtension" in self.extension_names:
             query_json = orjson.dumps({"federation:backends": {"eq": backend}}).decode()
-            return {"query": [quote(query_json)]}
+            return {"query": [query_json]}
         if "FilterExtension" in self.extension_names:
             # GET requests only accept CQL2 text, not CQL2 JSON
-            return {"filter": [quote(f"federation:backends='{backend}'")], "filter-lang": ["cql2-text"]}
+            return {"filter": [f"federation:backends='{backend}'"], "filter-lang": ["cql2-text"]}
         return {}
 
     def _requested_federation_backend(self) -> str | None:
