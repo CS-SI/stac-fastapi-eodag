@@ -17,7 +17,7 @@
 # limitations under the License.
 """Search tests."""
 
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote, urlparse
 
 import pytest
 from eodag import EOProduct, SearchResult
@@ -29,6 +29,7 @@ from stac_fastapi.extensions.core import QueryExtension
 from stac_fastapi.eodag.config import get_settings
 from stac_fastapi.eodag.constants import DEFAULT_LIMIT
 from stac_fastapi.eodag.core import eodag_search_next_page
+from stac_fastapi.eodag.models.links import merge_params
 
 
 @pytest.mark.parametrize("bbox", [("1",), ("0,43,1",), ("0,,1",), ("a,43,1,44",)])
@@ -1155,3 +1156,16 @@ async def test_next_page_token_key(app_client, defaults, mocker, pagination_conf
 
     # Verify next_page() was called
     mock_search_result.next_page.assert_called_once()
+
+
+def test_merge_params_keeps_parameters_encoded():
+    """Reserved characters of the request parameters must survive in paging links."""
+    url = "http://testserver/collections?datetime=2020-01-01T00%3A00%3A00%2B01%3A00&q=a%26b%23c"
+
+    href = merge_params(url, {"offset": ["10"]})
+
+    assert parse_qs(urlparse(href).query) == {
+        "datetime": ["2020-01-01T00:00:00+01:00"],
+        "q": ["a&b#c"],
+        "offset": ["10"],
+    }
