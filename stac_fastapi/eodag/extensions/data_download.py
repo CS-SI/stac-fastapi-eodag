@@ -115,7 +115,11 @@ class BaseDataDownloadClient:
         except NotImplementedError as exc:
             raise MisconfiguredError("Zarr file streaming is not supported by this provider") from exc
 
-        return StreamingResponse(s.content, headers=s.headers, media_type=(s.media_type or "application/octet-stream"))
+        headers = s.headers.copy()
+        headers.pop(
+            "Accept-Ranges", None
+        )  # Remove Accept-Ranges header because range requests are currently not supported
+        return StreamingResponse(s.content, headers=headers, media_type=(s.media_type or "application/octet-stream"))
 
     def _file_to_stream(
         self,
